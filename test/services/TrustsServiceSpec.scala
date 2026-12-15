@@ -46,6 +46,10 @@ class TrustsServiceSpec extends BaseSpec {
     val mockRepository: CacheRepositoryImpl              = mock[CacheRepositoryImpl]
     val mockHipTrustsConnector                           = mock[HipTrustsConnector]
     val mockAppConfig                                    = mock[AppConfig]
+    private val mockValidator                            = mock[Validator]
+    private val mockValidationService: ValidationService = mock[ValidationService]
+
+    when(mockValidationService.get(any[String])).thenReturn(mockValidator)
 
     when(mockRepository.get(any[String], any[String], any[String]))
       .thenReturn(EitherT[Future, TrustErrors, Option[JsValue]](Future.successful(Right(None))))
@@ -60,6 +64,7 @@ class TrustsServiceSpec extends BaseSpec {
       mockHipTrustsConnector,
       mockTrustsConnector,
       mockSubscriptionConnector,
+      mockValidationService,
       mockRepository,
       mockAppConfig
     )
@@ -148,6 +153,7 @@ class TrustsServiceSpec extends BaseSpec {
       val mockRepository                             = mock[CacheRepositoryImpl]
       val mockHipTrustsConnector                     = mock[HipTrustsConnector]
       val mockAppConfig                              = mock[AppConfig]
+      val mockValidationService: ValidationService   = mock[ValidationService]
 
       when(mockSubscriptionConnector.getTrustInfo(any()))
         .thenReturn(EitherT[Future, TrustErrors, GetTrustResponse](Future.successful(Right(etmpData))))
@@ -156,6 +162,7 @@ class TrustsServiceSpec extends BaseSpec {
         mockHipTrustsConnector,
         mockSubscriptionConnector,
         mockTrustsConnector,
+        mockValidationService,
         mockRepository,
         mockAppConfig
       )
@@ -173,13 +180,15 @@ class TrustsServiceSpec extends BaseSpec {
       when(mockSubscriptionConnector.getTrustInfo(any()))
         .thenReturn(EitherT[Future, TrustErrors, GetTrustResponse](Future.successful(Right(errorResponse))))
 
-      val mockHipTrustsConnector = mock[HipTrustsConnector]
-      val mockAppConfig          = mock[AppConfig]
+      val mockHipTrustsConnector                   = mock[HipTrustsConnector]
+      val mockAppConfig                            = mock[AppConfig]
+      val mockValidationService: ValidationService = mock[ValidationService]
 
       val OUT = new TrustsService(
         mockHipTrustsConnector,
         mockSubscriptionConnector,
         mockTrustsConnector,
+        mockValidationService,
         mockRepository,
         mockAppConfig
       )
@@ -206,11 +215,13 @@ class TrustsServiceSpec extends BaseSpec {
           .thenReturn(
             EitherT[Future, TrustErrors, GetTrustResponse](Future.successful(Left(ServerError("exception message"))))
           )
+        val mockValidationService: ValidationService = mock[ValidationService]
 
         val OUT = new TrustsService(
           mockHipTrustsConnector,
           mockSubscriptionConnector,
           mockTrustsConnector,
+          mockValidationService,
           mockRepository,
           mockAppConfig
         )
@@ -229,11 +240,13 @@ class TrustsServiceSpec extends BaseSpec {
 
         when(mockSubscriptionConnector.getTrustInfo(any()))
           .thenReturn(EitherT[Future, TrustErrors, GetTrustResponse](Future.successful(Left(ServerError()))))
+        val mockValidationService: ValidationService = mock[ValidationService]
 
         val OUT = new TrustsService(
           mockHipTrustsConnector,
           mockSubscriptionConnector,
           mockTrustsConnector,
+          mockValidationService,
           mockRepository,
           mockAppConfig
         )

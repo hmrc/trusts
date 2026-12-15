@@ -36,6 +36,7 @@ import utils.TrustEnvelope.TrustEnvelope
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.control.NonFatal
 
 @Singleton
 class TrustsService @Inject() (
@@ -50,7 +51,8 @@ class TrustsService @Inject() (
 
   lazy val trustsConnector = if (config.useHipTrusts) hipTrustsConnector else desTrustsConnector
 
-  lazy val schema: String = if(config.useHipTrusts) config.hipVariationsApiSchema5MLD else config.desVariationsApiSchema5MLD
+  lazy val schema: String =
+    if (config.useHipTrusts) config.hipVariationsApiSchema5MLD else config.desVariationsApiSchema5MLD
 
   private val className = this.getClass.getSimpleName
 
@@ -165,12 +167,17 @@ class TrustsService @Inject() (
     }
   }
 
-  private def validateVariationRequestBody(schema: String, data: JsValue): Unit = {
-    println("inside validation new method")
-    validationService
-      .get(schema)
-      .validateVariation(data.toString())
-  }
-
+  private def validateVariationRequestBody(schema: String, data: JsValue): Unit =
+    try
+      validationService
+        .get(schema)
+        .validateVariation(data.toString())
+    catch {
+      case NonFatal(e) =>
+        logger.error(
+          s"[$className][validateVariationRequestBody] Exception during validating variation request body, continuing to backend API call",
+          e
+        )
+    }
 
 }
