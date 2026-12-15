@@ -24,14 +24,11 @@ import models._
 import models.existing_trust.{ExistingCheckRequest, ExistingCheckResponse}
 import models.get_trust.{GetTrustResponse, GetTrustSuccessResponse, TrustProcessedResponse}
 import models.registration.RegistrationResponse
-import models.requests.IdentifierRequest
 import models.tax_enrolments.SubscriptionIdSuccessResponse
 import models.variation.VariationSuccessResponse
 import play.api.Logging
 import play.api.libs.json.{JsValue, Json}
-import play.api.mvc.Result
 import repositories.CacheRepository
-import utils.ErrorResponses.invalidRequestErrorResponse
 import utils.TrustEnvelope.TrustEnvelope
 
 import javax.inject.{Inject, Singleton}
