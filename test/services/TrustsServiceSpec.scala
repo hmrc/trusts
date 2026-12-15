@@ -28,7 +28,7 @@ import models.registration.{AlreadyRegisteredResponse, RegistrationResponse, Reg
 import models.tax_enrolments.SubscriptionIdSuccessResponse
 import models.variation.VariationSuccessResponse
 import org.mockito.ArgumentMatchers._
-import org.mockito.Mockito.{times, verify, verifyNoMoreInteractions, when}
+import org.mockito.Mockito.{doThrow, times, verify, verifyNoMoreInteractions, when}
 import play.api.libs.json.JsValue
 import repositories.CacheRepositoryImpl
 import utils.JsonUtils
@@ -46,7 +46,7 @@ class TrustsServiceSpec extends BaseSpec {
     val mockRepository: CacheRepositoryImpl              = mock[CacheRepositoryImpl]
     val mockHipTrustsConnector                           = mock[HipTrustsConnector]
     val mockAppConfig                                    = mock[AppConfig]
-    private val mockValidator                            = mock[Validator]
+    val mockValidator                                    = mock[Validator]
     private val mockValidationService: ValidationService = mock[ValidationService]
 
     when(mockValidationService.get(any[String])).thenReturn(mockValidator)
@@ -596,6 +596,26 @@ class TrustsServiceSpec extends BaseSpec {
     "return a VariationTvnResponse" when {
 
       "connector returns VariationResponse." in new TrustsServiceFixture {
+
+        when(mockTrustsConnector.trustVariation(trustVariationsRequest)).thenReturn(
+          EitherT[Future, TrustErrors, VariationSuccessResponse](
+            Future.successful(Right(VariationSuccessResponse("tvn123")))
+          )
+        )
+
+        val futureResult: Future[Either[TrustErrors, VariationSuccessResponse]] =
+          SUT.trustVariation(trustVariationsRequest).value
+
+        whenReady(futureResult) { result =>
+          result mustBe Right(VariationSuccessResponse("tvn123"))
+        }
+      }
+
+      "validation throws an exception" in new TrustsServiceFixture {
+
+        doThrow(new RuntimeException("Validation failed"))
+          .when(mockValidator)
+          .validateVariation(any[String])
 
         when(mockTrustsConnector.trustVariation(trustVariationsRequest)).thenReturn(
           EitherT[Future, TrustErrors, VariationSuccessResponse](
