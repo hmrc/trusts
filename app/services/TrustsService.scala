@@ -24,11 +24,14 @@ import models._
 import models.existing_trust.{ExistingCheckRequest, ExistingCheckResponse}
 import models.get_trust.{GetTrustResponse, GetTrustSuccessResponse, TrustProcessedResponse}
 import models.registration.RegistrationResponse
+import models.requests.IdentifierRequest
 import models.tax_enrolments.SubscriptionIdSuccessResponse
 import models.variation.VariationSuccessResponse
 import play.api.Logging
 import play.api.libs.json.{JsValue, Json}
+import play.api.mvc.Result
 import repositories.CacheRepository
+import utils.ErrorResponses.invalidRequestErrorResponse
 import utils.TrustEnvelope.TrustEnvelope
 
 import javax.inject.{Inject, Singleton}
@@ -39,12 +42,15 @@ class TrustsService @Inject() (
   val hipTrustsConnector: HipTrustsConnector,
   val desTrustsConnector: DesTrustsConnector,
   val subscriptionConnector: SubscriptionConnector,
+  validationService: ValidationService,
   val repository: CacheRepository,
   config: AppConfig
 )(implicit ec: ExecutionContext)
     extends Logging {
 
   lazy val trustsConnector = if (config.useHipTrusts) hipTrustsConnector else desTrustsConnector
+
+  lazy val schema: String = if(config.useHipTrusts) config.hipVariationsApiSchema5MLD else config.desVariationsApiSchema5MLD
 
   private val className = this.getClass.getSimpleName
 
@@ -149,6 +155,7 @@ class TrustsService @Inject() (
     }
 
   def trustVariation(trustVariation: JsValue): TrustEnvelope[VariationSuccessResponse] = EitherT {
+    validateVariationRequestBody(schema = schema, data = trustVariation)
     trustsConnector.trustVariation(trustVariation).value.map {
       case Left(VariationFailureForAudit(BadRequestErrorResponse, message)) =>
         Left(VariationFailureForAudit(BadRequestErrorResponse, message))
@@ -157,5 +164,13 @@ class TrustsService @Inject() (
       case other                                                            => other
     }
   }
+
+  private def validateVariationRequestBody(schema: String, data: JsValue): Unit = {
+    println("inside validation new method")
+    validationService
+      .get(schema)
+      .validateVariation(data.toString())
+  }
+
 
 }
