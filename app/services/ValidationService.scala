@@ -110,6 +110,16 @@ class Validator(schema: Schema) extends Logging {
     validationErrors
   }
 
+  def validateVariation(inputJson: String): Unit = {
+    val validationOutput: List[Error] = schema.validate(inputJson, InputFormat.JSON).asScala.toList
+    if (validationOutput.nonEmpty) {
+      val validationErrors = getValidationErrors(validationOutput)
+      logger.error(
+        s"[Validator][validateVariation] unable to validate to schema for variation payload, sending to the backend ${validationErrors.mkString}"
+      )
+    }
+  }
+
 }
 
 case class TrustsValidationError(message: String, location: String)

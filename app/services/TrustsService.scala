@@ -33,18 +33,23 @@ import utils.TrustEnvelope.TrustEnvelope
 
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.control.NonFatal
 
 @Singleton
 class TrustsService @Inject() (
   val hipTrustsConnector: HipTrustsConnector,
   val desTrustsConnector: DesTrustsConnector,
   val subscriptionConnector: SubscriptionConnector,
+  validationService: ValidationService,
   val repository: CacheRepository,
   config: AppConfig
 )(implicit ec: ExecutionContext)
     extends Logging {
 
   lazy val trustsConnector = if (config.useHipTrusts) hipTrustsConnector else desTrustsConnector
+
+  lazy val schema: String =
+    if (config.useHipTrusts) config.hipVariationsApiSchema5MLD else config.desVariationsApiSchema5MLD
 
   private val className = this.getClass.getSimpleName
 
@@ -149,6 +154,7 @@ class TrustsService @Inject() (
     }
 
   def trustVariation(trustVariation: JsValue): TrustEnvelope[VariationSuccessResponse] = EitherT {
+    validateVariationRequestBody(schema = schema, data = trustVariation)
     trustsConnector.trustVariation(trustVariation).value.map {
       case Left(VariationFailureForAudit(BadRequestErrorResponse, message)) =>
         Left(VariationFailureForAudit(BadRequestErrorResponse, message))
@@ -157,5 +163,18 @@ class TrustsService @Inject() (
       case other                                                            => other
     }
   }
+
+  private def validateVariationRequestBody(schema: String, data: JsValue): Unit =
+    try
+      validationService
+        .get(schema)
+        .validateVariation(data.toString())
+    catch {
+      case NonFatal(e) =>
+        logger.error(
+          s"[$className][validateVariationRequestBody] Exception during validating variation request body, continuing to backend API call",
+          e
+        )
+    }
 
 }

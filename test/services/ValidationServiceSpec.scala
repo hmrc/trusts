@@ -17,17 +17,24 @@
 package services
 
 import base.BaseSpec
+import ch.qos.logback.classic.Level
 import models.existing_trust.ExistingCheckRequest
 import models.{Assets, Registration}
 import org.scalatest.{Assertion, EitherValues}
+import play.api.Logger
+import uk.gov.hmrc.play.bootstrap.tools.LogCapturing
 import utils.{DataExamples, JsonUtils}
 
-class ValidationServiceSpec extends BaseSpec with DataExamples with EitherValues {
+class ValidationServiceSpec extends BaseSpec with DataExamples with EitherValues with LogCapturing {
 
   private lazy val validationService: ValidationService = new ValidationService()
+  val validationLogger: Logger                          = Logger(classOf[Validator])
 
   private lazy val trustValidator: Validator =
     validationService.get("/resources/schemas/5MLD/trusts-api-registration-schema-1.4.2.json")
+
+  private lazy val variationValidator: Validator =
+    validationService.get("/resources/schemas/5MLD/variations-api-schema-4.8.1.json")
 
   "a validator " should {
     "return an empty list of errors when " when {
@@ -209,6 +216,35 @@ class ValidationServiceSpec extends BaseSpec with DataExamples with EitherValues
       }
 
     }
+  }
+
+  "variation validator " should {
+    "log the validation errors" when {
+      "for an invalid variation JSON" in {
+        val jsonString         = JsonUtils.getJsonFromFile("invalid-trusts-variations-api.json")
+        val expectedLogMessage =
+          "[Validator][validateVariation] unable to validate to schema for variation payload, sending to the backend"
+        withCaptureOfLoggingFrom(validationLogger) { captureEvents =>
+          variationValidator.validateVariation(jsonString)
+          assert(
+            captureEvents.exists(event =>
+              event.getLevel == Level.ERROR && event.getFormattedMessage.contains(expectedLogMessage)
+            )
+          )
+        }
+      }
+    }
+
+    "not log any validation errors" when {
+      "variation JSON has all required fields and is valid" in {
+        val jsonString = JsonUtils.getJsonFromFile("valid-trusts-variations-api-5mld-taxable.json")
+        withCaptureOfLoggingFrom(validationLogger) { captureEvents =>
+          variationValidator.validateVariation(jsonString)
+          captureEvents.exists(event => event.getLevel == Level.ERROR) mustBe false
+        }
+      }
+    }
+
   }
 
 }

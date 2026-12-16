@@ -52,8 +52,11 @@ class AppConfig @Inject() (configuration: Configuration, servicesConfig: Service
   val trustsApiRegistrationSchema5MLD: String =
     "/resources/schemas/5MLD/trusts-api-registration-schema-1.4.2.json"
 
-  val variationsApiSchema5MLD: String =
+  val desVariationsApiSchema5MLD: String =
     "/resources/schemas/5MLD/variations-api-schema-4.8.1.json"
+
+  val hipVariationsApiSchema5MLD: String =
+    "/resources/schemas/5MLD/hip-variations-api-schema-4.8.1.json"
 
   private def insertTRN(url: String, trn: String) = url.replace(":trn", trn)
 
