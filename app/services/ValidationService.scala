@@ -110,7 +110,7 @@ class Validator(schema: Schema) extends Logging {
     validationErrors
   }
 
-  def validateVariation[T](inputJson: String): Unit = {
+  def validateVariation(inputJson: String): Unit = {
     val validationOutput: List[Error] = schema.validate(inputJson, InputFormat.JSON).asScala.toList
     if (validationOutput.nonEmpty) {
       val validationErrors = getValidationErrors(validationOutput)
